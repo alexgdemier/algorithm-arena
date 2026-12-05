@@ -41,6 +41,8 @@ python arena.py list
 python arena.py fight sort --sizes 20,100,500 --format html --output arena-report.html
 python arena.py fight skills/arena/examples/custom_fight.py --format markdown
 python arena.py init my_bout --dry-run
+python arena.py fight knapsack
+python arena.py fight rle-compress
 ```
 
 ## Install
@@ -104,7 +106,7 @@ For ChatGPT environments that load local plugins, point directly to the reposito
 
 ![Algorithm Arena full component architecture](assets/architecture.png)
 
-1. **Load Contenders & Regimes (`arena list` / `arena init`)**: Resolves one of five built-in suites (`sort`, `search`, `string-match`, `shortest-path`, `dedup`) or loads a custom Python fight file (`ARENA_SPEC` or `algo_*` functions + `generate_input` + `oracle`) and optional JSON `--config`.
+1. **Load Contenders & Regimes (`arena list` / `arena init`)**: Resolves one of seven built-in suites (`sort`, `search`, `string-match`, `shortest-path`, `dedup`, `knapsack`, `rle-compress`) or loads a custom Python fight file (`ARENA_SPEC` or `algo_*` functions + `generate_input` + `oracle`) and optional JSON `--config`.
 2. **Oracle & Timeout Gate**: Clones every input before execution so in-place algorithms cannot corrupt later contenders. Any contender that raises an exception, exceeds `--timeout`, exceeds `--memory-limit`, or mismatches the oracle is disqualified (`DQ`) immediately.
 3. **Four-Axis Profiler**: Runs `--warmup` iterations, then `--trials` timed runs via `time.perf_counter_ns()` (median, p95, min, max, IQR, throughput), an isolated `tracemalloc` pass for peak KB, and `time.process_time_ns()` + `cProfile` call counts for computational cost.
 4. **Regime & Crossover Analyzer**: Ranks winners per `(N, distribution)` cell, detects input-size crossover points where one algorithm overtakes another, fits empirical scaling exponents (`~O(n)`, `~O(n log n)`, `~O(n^2)`), computes the Pareto frontier, and generates hybrid dispatch rules.

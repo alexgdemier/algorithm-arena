@@ -8,6 +8,9 @@ import math
 import random
 from collections import deque
 from dataclasses import dataclass
+from fractions import Fraction
+from functools import lru_cache
+from itertools import groupby
 from typing import Any, Callable
 
 
@@ -518,6 +521,308 @@ def _oracle_dedup(arr: list[int]) -> list[int]:
     return list(dict.fromkeys(arr))
 
 
+# ---------------------------------------------------------------------------
+# 6. KNAPSACK SUITE (0/1 knapsack)
+# ---------------------------------------------------------------------------
+
+KnapsackInput = tuple[list[tuple[int, int]], int]
+
+
+def _knapsack_dp(payload: KnapsackInput) -> int:
+    items, capacity = payload
+    dp = [0] * (capacity + 1)
+
+    for weight, value in items:
+        for remaining in range(capacity, weight - 1, -1):
+            dp[remaining] = max(
+                dp[remaining],
+                dp[remaining - weight] + value,
+            )
+
+    return dp[capacity]
+
+
+def _knapsack_memoized(payload: KnapsackInput) -> int:
+    items, capacity = payload
+
+    @lru_cache(maxsize=None)
+    def solve(index: int, remaining: int) -> int:
+        if index == len(items) or remaining == 0:
+            return 0
+
+        weight, value = items[index]
+        best = solve(index + 1, remaining)
+
+        if weight <= remaining:
+            best = max(
+                best,
+                value + solve(index + 1, remaining - weight),
+            )
+
+        return best
+
+    return solve(0, capacity)
+
+
+def _knapsack_greedy_ratio(payload: KnapsackInput) -> int:
+    items, capacity = payload
+    ordered = sorted(
+        items,
+        key=lambda item: Fraction(item[1], item[0]),
+        reverse=True,
+    )
+
+    total = 0
+
+    for weight, value in ordered:
+        if weight <= capacity:
+            capacity -= weight
+            total += value
+
+    return total
+
+
+def _knapsack_branch_and_bound(payload: KnapsackInput) -> int:
+    items, capacity = payload
+    ordered = sorted(
+        items,
+        key=lambda item: Fraction(item[1], item[0]),
+        reverse=True,
+    )
+
+    n = len(ordered)
+    best = _knapsack_greedy_ratio(payload)
+
+    def upper_bound(
+        index: int,
+        remaining: int,
+        value: int,
+    ) -> int:
+        bound = value
+
+        for i in range(index, n):
+            weight, profit = ordered[i]
+
+            if weight <= remaining:
+                remaining -= weight
+                bound += profit
+            else:
+                bound += (profit * remaining) // weight
+                break
+
+        return bound
+
+    stack = [(0, capacity, 0)]
+
+    while stack:
+        index, remaining, value = stack.pop()
+
+        best = max(best, value)
+
+        if index == n or remaining == 0:
+            continue
+
+        if upper_bound(index, remaining, value) <= best:
+            continue
+
+        weight, profit = ordered[index]
+
+        stack.append((index + 1, remaining, value))
+
+        if weight <= remaining:
+            stack.append(
+                (
+                    index + 1,
+                    remaining - weight,
+                    value + profit,
+                )
+            )
+
+    return best
+
+
+def _gen_knapsack(
+    size: int,
+    dist: str,
+    seed: int,
+) -> KnapsackInput:
+    rng = random.Random(seed)
+
+    if dist == "uniform":
+        items = [
+            (rng.randint(1, 30), rng.randint(1, 100))
+            for _ in range(size)
+        ]
+        capacity = sum(weight for weight, _ in items) // 2
+
+    elif dist == "tight_capacity":
+        items = [
+            (rng.randint(5, 50), rng.randint(1, 100))
+            for _ in range(size)
+        ]
+        capacity = sum(weight for weight, _ in items) // 5
+
+    elif dist == "value_skewed":
+        items = [
+            (
+                rng.randint(1, 30),
+                rng.randint(100, 500)
+                if rng.random() < 0.15
+                else rng.randint(1, 30),
+            )
+            for _ in range(size)
+        ]
+        capacity = sum(weight for weight, _ in items) // 3
+
+    else:
+        raise ValueError(f"Unknown knapsack distribution: {dist}")
+
+    return items, capacity
+
+
+def _oracle_knapsack(payload: KnapsackInput) -> int:
+    items, capacity = payload
+    previous = [0] * (capacity + 1)
+
+    for weight, value in items:
+        current = previous.copy()
+
+        for remaining in range(weight, capacity + 1):
+            current[remaining] = max(
+                previous[remaining],
+                previous[remaining - weight] + value,
+            )
+
+        previous = current
+
+    return previous[capacity]
+
+
+# ---------------------------------------------------------------------------
+# 7. RLE COMPRESSION SUITE
+# ---------------------------------------------------------------------------
+
+def _rle_loop(data: bytes) -> bytes:
+    if not data:
+        return b""
+
+    output = bytearray()
+    current = data[0]
+    count = 0
+
+    for value in data:
+        if value == current and count < 255:
+            count += 1
+        else:
+            output.extend((count, current))
+            current = value
+            count = 1
+
+    output.extend((count, current))
+    return bytes(output)
+
+
+def _rle_groupby(data: bytes) -> bytes:
+    output = bytearray()
+
+    for value, group in groupby(data):
+        count = sum(1 for _ in group)
+
+        while count > 255:
+            output.extend((255, value))
+            count -= 255
+
+        if count:
+            output.extend((count, value))
+
+    return bytes(output)
+
+
+def _rle_chunked(data: bytes) -> bytes:
+    output = bytearray()
+    chunk_size = 256
+    current = None
+    count = 0
+
+    for start in range(0, len(data), chunk_size):
+        chunk = data[start : start + chunk_size]
+
+        for value, group in groupby(chunk):
+            run_length = sum(1 for _ in group)
+
+            if value != current:
+                if count:
+                    output.extend((count, current))
+
+                current = value
+                count = 0
+
+            count += run_length
+
+            while count >= 255:
+                output.extend((255, value))
+                count -= 255
+
+    if count:
+        output.extend((count, current))
+
+    return bytes(output)
+
+
+def _gen_rle(size: int, dist: str, seed: int) -> bytes:
+    rng = random.Random(seed)
+
+    if dist == "sparse":
+        return bytes(
+            rng.randint(1, 255)
+            if rng.random() < 0.02
+            else 0
+            for _ in range(size)
+        )
+
+    if dist == "long_runs":
+        output = bytearray()
+
+        while len(output) < size:
+            value = rng.randrange(256)
+            length = min(
+                rng.randint(16, 512),
+                size - len(output),
+            )
+            output.extend(bytes([value]) * length)
+
+        return bytes(output)
+
+    if dist == "noisy":
+        return bytes(
+            rng.randrange(256)
+            for _ in range(size)
+        )
+
+    raise ValueError(f"Unknown RLE distribution: {dist}")
+
+
+def _oracle_rle(data: bytes) -> bytes:
+    output = bytearray()
+    index = 0
+
+    while index < len(data):
+        value = data[index]
+        end = index + 1
+
+        while (
+            end < len(data)
+            and data[end] == value
+            and end - index < 255
+        ):
+            end += 1
+
+        output.extend((end - index, value))
+        index = end
+
+    return bytes(output)
+
+
 SUITES: dict[str, ArenaSuite] = {
     "sort": ArenaSuite(
         name="sort",
@@ -623,4 +928,73 @@ SUITES: dict[str, ArenaSuite] = {
             "nested_loop": {"complexity": "O(n^2)", "notes": "Minimal memory for tiny N"},
         },
     ),
+
+    "knapsack": ArenaSuite(
+        name="knapsack",
+        description="0/1 knapsack algorithms across item and capacity regimes",
+        default_sizes=[10, 25, 50],
+        distributions=[
+            "uniform",
+            "tight_capacity",
+            "value_skewed",
+        ],
+        contenders={
+            "dp_01": _knapsack_dp,
+            "memoized": _knapsack_memoized,
+            "branch_and_bound": _knapsack_branch_and_bound,
+            "greedy_ratio": _knapsack_greedy_ratio,
+        },
+        generator=_gen_knapsack,
+        oracle=_oracle_knapsack,
+        metadata={
+            "dp_01": {
+                "complexity": "O(n * W)",
+                "notes": "Bottom-up DP with O(W) memory",
+            },
+            "memoized": {
+                "complexity": "O(n * W)",
+                "notes": "Top-down DP with cached subproblems",
+            },
+            "branch_and_bound": {
+                "complexity": "O(n * 2^n) worst",
+                "notes": "Fractional upper bound for pruning",
+            },
+            "greedy_ratio": {
+                "complexity": "O(n log n)",
+                "notes": "Heuristic; not guaranteed optimal for 0/1 knapsack",
+            },
+        },
+    ),
+    "rle-compress": ArenaSuite(
+        name="rle-compress",
+        description="Run-length encoding across sparse and noisy byte streams",
+        default_sizes=[100, 1000, 10000],
+        distributions=[
+            "sparse",
+            "long_runs",
+            "noisy",
+        ],
+        contenders={
+            "loop": _rle_loop,
+            "groupby": _rle_groupby,
+            "chunked": _rle_chunked,
+        },
+        generator=_gen_rle,
+        oracle=_oracle_rle,
+        metadata={
+            "loop": {
+                "complexity": "O(n)",
+                "notes": "Single-pass byte counter",
+            },
+            "groupby": {
+                "complexity": "O(n)",
+                "notes": "Consecutive grouping with itertools.groupby",
+            },
+            "chunked": {
+                "complexity": "O(n)",
+                "notes": "Block processing with cross-block run preservation",
+            },
+        },
+    ),
+
 }
