@@ -1,0 +1,39 @@
+{
+  "suites": [
+    {
+      "name": "sort",
+      "description": "Comparison & hybrid sorting algorithms across input shapes",
+      "default_sizes": [20, 100, 500, 1500],
+      "distributions": ["random", "nearly_sorted", "reversed", "few_unique"],
+      "contenders": ["timsort_builtin", "insertionsort", "mergesort", "quicksort_3way", "heapsort"]
+    },
+    {
+      "name": "search",
+      "description": "Sorted-array & indexed search strategies across query workloads",
+      "default_sizes": [100, 1000, 5000],
+      "distributions": ["uniform", "skewed", "missing_targets"],
+      "contenders": ["binary_search", "interpolation_search", "jump_search", "linear_search", "hash_index"]
+    },
+    {
+      "name": "string-match",
+      "description": "Substring pattern matching algorithms across text regimes",
+      "default_sizes": [200, 1000, 4000],
+      "distributions": ["random_dna", "repetitive_text", "worst_case_prefix"],
+      "contenders": ["builtin_find", "boyer_moore_horspool", "kmp", "rabin_karp", "naive_scan"]
+    },
+    {
+      "name": "shortest-path",
+      "description": "Single-source shortest-path algorithms across graph densities",
+      "default_sizes": [20, 60, 120],
+      "distributions": ["sparse_graph", "dense_graph", "unit_weight"],
+      "contenders": ["dijkstra_heap", "spfa_queue", "bellman_ford"]
+    },
+    {
+      "name": "dedup",
+      "description": "Order-preserving deduplication algorithms across duplicate ratios",
+      "default_sizes": [50, 300, 1200],
+      "distributions": ["low_duplicates", "high_duplicates", "all_unique"],
+      "contenders": ["dict_fromkeys", "hash_set", "sort_and_scan", "nested_loop"]
+    }
+  ]
+}

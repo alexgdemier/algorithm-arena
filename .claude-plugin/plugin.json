@@ -1,0 +1,19 @@
+{
+  "name": "algorithm-arena",
+  "version": "1.0.0",
+  "description": "Let algorithms fight. Let the evidence decide. Implements and benchmarks competing algorithms across accuracy, speed, peak memory, and computational cost, then identifies where each algorithm performs best (/arena).",
+  "author": {
+    "name": "Himanshu Tripathi"
+  },
+  "repository": "https://github.com/himanshu5trpth/algorithm-arena",
+  "license": "MIT",
+  "keywords": [
+    "algorithms",
+    "benchmarking",
+    "complexity-analysis",
+    "performance",
+    "memory-profiling",
+    "developer-tools",
+    "arena"
+  ]
+}

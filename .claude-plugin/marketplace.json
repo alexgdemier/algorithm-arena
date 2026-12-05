@@ -1,0 +1,17 @@
+{
+  "name": "algorithm-arena-marketplace",
+  "owner": {
+    "name": "Himanshu Tripathi"
+  },
+  "metadata": {
+    "description": "Let algorithms fight. Let the evidence decide. Multi-axis algorithm benchmarking, crossover detection, and regime winner analysis (/arena).",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "algorithm-arena",
+      "source": "./",
+      "description": "Multi-axis algorithm benchmarking, crossover detection, Pareto frontier, and regime winner analysis (/arena)."
+    }
+  ]
+}

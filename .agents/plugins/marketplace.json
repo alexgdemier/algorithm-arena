@@ -1,0 +1,20 @@
+{
+  "name": "algorithm-arena",
+  "interface": {
+    "displayName": "Algorithm Arena"
+  },
+  "plugins": [
+    {
+      "name": "algorithm-arena",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}
